@@ -13,6 +13,7 @@ import {
   otherSide,
   resolve,
   roleName,
+  SIDE_HINT,
   sideName,
   type Focus,
   type Movement,
@@ -69,8 +70,10 @@ export function ManegeApp() {
   }, [ready, id, rein, navigate]);
 
   useEffect(() => {
-    if (!import.meta.env.PROD || !("serviceWorker" in navigator)) return;
-    navigator.serviceWorker.register("/sw.js").catch(() => {});
+    if (!("serviceWorker" in navigator)) return;
+    navigator.serviceWorker.getRegistrations().then((registrations) => {
+      for (const registration of registrations) void registration.unregister();
+    }).catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -141,18 +144,17 @@ export function ManegeApp() {
           <StepButton label="Следующий элемент" onClick={() => step(1)} className="lg:hidden">
             <ChevronRight className="size-5" />
           </StepButton>
-          <div className="ml-auto flex rounded-full border border-line bg-surface p-1" role="group" aria-label="Повод">
+          <div className="ml-auto flex rounded-full border border-line bg-surface p-0.5" role="group" aria-label="Направление езды">
             <ReinButton active={rein === "left"} onClick={() => pickRein("left")}>
-              <span className="lg:hidden">Влево</span>
-              <span className="hidden lg:inline">Налево</span>
+              Налево
             </ReinButton>
             <ReinButton active={rein === "right"} onClick={() => pickRein("right")}>
-              <span className="lg:hidden">Вправо</span>
-              <span className="hidden lg:inline">Направо</span>
+              Направо
             </ReinButton>
           </div>
         </div>
         <p className="mt-2 hidden text-sm text-pretty text-muted lg:block">{orientation(movement, rein)}</p>
+        <p className="mt-1 hidden text-xs text-pretty text-muted lg:block">{SIDE_HINT}</p>
       </header>
 
       <nav className="hidden border-r border-line lg:block lg:overflow-y-auto" aria-label="Элементы">
@@ -171,6 +173,7 @@ export function ManegeApp() {
         <p className="mx-auto mt-2 max-w-sm text-center text-sm text-pretty text-muted lg:hidden">
           {orientation(movement, rein)}
         </p>
+        <p className="mx-auto mt-1 max-w-sm text-center text-xs text-pretty text-muted lg:hidden">{SIDE_HINT}</p>
         {showAids ? <Legend /> : null}
         <div className="mx-auto mt-3 flex max-w-sm flex-wrap justify-center gap-2">
           <button
@@ -228,7 +231,7 @@ function ReinButton({
       onClick={onClick}
       aria-pressed={active}
       className={
-        "h-11 rounded-full px-3 text-sm font-medium transition-transform duration-150 active:scale-[0.96] lg:min-w-24 lg:px-4 " +
+        "h-11 rounded-full px-2 text-sm font-medium transition-transform duration-150 active:scale-[0.96] lg:min-w-24 lg:px-4 " +
         (active ? "bg-green text-surface" : "text-ink")
       }
     >

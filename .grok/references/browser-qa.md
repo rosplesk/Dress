@@ -10,21 +10,33 @@ Everything here runs **in the sandbox** against `http://127.0.0.1:8080` — it i
 1. **Grok browser / computer-use / MCP browser tools**, if listed — open
    `http://127.0.0.1:8080`, glance at the UI, screenshot if supported.
 2. **`web_fetch`** on that URL for an HTML-only check.
-3. **Playwright helper (preinstalled)** — one run loads desktop **and** mobile,
-   screenshots both, and prints a JSON verdict.
+3. **Playwright helper (preinstalled)** — one Chromium launch checks desktop
+   and mobile, writes both screenshots, and writes a JSON verdict. The
+   mobile PNG and the JSON path are derived from the desktop PNG path:
+   remove one trailing `.png` of either case, then add `-mobile.png` or
+   `.json`. A path with no `.png` suffix keeps that whole name as the base.
+   A third positional argument is ignored. `--baseline <file>` or
+   `--baseline=<file>` may appear before or after the positionals.
 
 ```bash
 mkdir -p /workspace/screenshots
 node scripts/browser-smoke.mjs http://127.0.0.1:8080/ /workspace/screenshots/app-builder-preview.png
-# Writes app-builder-preview.png (desktop), -mobile.png, and .json (verdict).
-# Then Read BOTH PNGs in one batched read if you have an image tool, and iterate if either looks wrong.
+# Writes app-builder-preview.png, app-builder-preview-mobile.png, and app-builder-preview.json.
+# Read the JSON. Exit status 0 does not cover brandWarnings, authWarnings,
+# horizontalOverflow, or divergesFromBaseline. Also read both PNGs.
+# The JSON does not detect a blank page or overlapping controls.
 ```
 
-One run audits desktop (1280×800) **and** mobile (390×844): two PNGs (mobile
-gets a `-mobile` suffix) plus a JSON verdict (per-viewport console/page errors,
-body text, horizontal overflow) on stdout and next to the PNG (`.json`). It
-writes under `/workspace/screenshots/` by default; pass an explicit path only
-for a different name **under that directory**.
+One run uses desktop 1280×800 and mobile 390×844. The default URL is
+`http://127.0.0.1:8080/`. The default desktop PNG is
+`/workspace/screenshots/app-builder-preview.png`. The URL must be loopback
+unless `BROWSER_ALLOW_EXTERNAL_HOST=1`. The PNG must stay under `/workspace`
+(see `scripts/browser-guard.mjs`). Optional
+`--baseline <verdict.json>` compares against an earlier verdict. The flag
+overrides `BROWSER_SMOKE_BASELINE`. An empty value means no comparison.
+A missing or unreadable baseline is recorded as `divergesFromBaseline: true`
+and does not by itself change the exit status. Unknown flags exit 1.
+Full field list: `AGENTS.md` Command reference.
 
 4. **`agent-browser` (preinstalled)** — the interactive pass: click, type, hold
    keys, read state back out. § "Interactive QA" below; it is also what the
@@ -32,21 +44,34 @@ for a different name **under that directory**.
 
 ## Built output
 
-Serve the build with `npm run preview:restart` (loopback `127.0.0.1:8081`) and
-reuse the dev verdict as a baseline — the JSON reports `divergesFromBaseline`, so
-you only re-read the built screenshots when it flags.
+Serve the production build with `npm run preview:restart` (loopback
+`127.0.0.1:8081`). Pass the dev verdict JSON as `--baseline`. Use a different
+desktop PNG so the new verdict JSON is not the baseline file.
 
 ```bash
-npm run preview:restart   # built output on 127.0.0.1:8081 — QA only, never the live preview
+npm run preview:restart   # SIGTERM, then SIGKILL after up to 3s, for every listener on 8081 (process group if the pid is the group leader); then npm run preview
 node scripts/browser-smoke.mjs http://127.0.0.1:8081/ /workspace/screenshots/app-builder-built.png --baseline /workspace/screenshots/app-builder-preview.json
-npm run preview:stop      # frees :8081 when the built-output QA is done
+npm run preview:stop      # exit 0 if 8081 is free, including when nothing was listening; exit 1 if a pid survives SIGKILL, the listener has no readable pid, /proc is missing, or the arguments are wrong
 ```
 
-`preview:restart` (`scripts/preview.mjs`) kills whatever holds `:8081` — the
-port's owner, whoever started it — then serves the current build in the
-background and returns once it answers. Use it instead of bare
-`npm run preview`: `vite preview` is strictPort, so a preview left running from
-an earlier build both fails a plain start and keeps serving stale output.
+Read `divergesFromBaseline`, `baselineReasons`, `brandWarnings`, and
+`authWarnings` in the new JSON. Those fields do not change the process exit
+status. Exit status 0 only means every viewport returned HTTP below 400 and
+recorded no console or page error. Inspect both built PNGs as well. An empty
+warning list is not a substitute for that. An empty `authWarnings` on port
+8081 is indeterminate: `vite preview` does not serve `/__app-env`.
+
+`npm run preview:restart` (`scripts/preview.mjs`) sends SIGTERM to every
+process it can see listening on port 8081, then SIGKILL if that process is
+still alive after a wait of up to 3 seconds. It then starts `npm run preview`
+in the background and returns when `http://127.0.0.1:8081/` answers, or
+exits 1. Use it instead of a bare `npm run preview`: `vite preview` sets
+`strictPort`, so an old preview both fails a plain start and keeps serving
+the previous build. `npm run preview:stop` only stops. It exits 0 when it
+stopped the listeners and when nothing was listening. It exits 1 when a pid
+survives SIGKILL, when a listener inode has no readable pid, when `/proc` is
+missing, or when the arguments are wrong. The pidfile is deleted only after
+a successful stop.
 
 ## Interactive QA — `agent-browser`
 
