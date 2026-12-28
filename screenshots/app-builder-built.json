@@ -1,0 +1,38 @@
+{
+  "url": "http://127.0.0.1:8081/",
+  "viewports": {
+    "desktop": {
+      "width": 1280,
+      "height": 800,
+      "status": 200,
+      "title": "Манеж",
+      "hasCanvas": false,
+      "bodyTextLen": 3357,
+      "bodyTextHash": "1b3e7d990f16d01ba4a2b62718afb8fa700d14f257846daffa046a26b88024d4",
+      "bodyTextPrefix": "Манеж СРЕДСТВА УПРАВЛЕНИЯ Налево Направо Левый повод: центр слев",
+      "horizontalOverflow": false,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "screenshot": "/workspace/screenshots/app-builder-built.png"
+    },
+    "mobile": {
+      "width": 390,
+      "height": 844,
+      "status": 200,
+      "title": "Манеж",
+      "hasCanvas": false,
+      "bodyTextLen": 2705,
+      "bodyTextHash": "0cb0f44114815a20a6ebb887c97dc4cbd02a72e0bd932c0fbccf6cbf4108c011",
+      "bodyTextPrefix": "Манеж СРЕДСТВА УПРАВЛЕНИЯ Налево Направо Левый повод: центр слев",
+      "horizontalOverflow": false,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "screenshot": "/workspace/screenshots/app-builder-built-mobile.png"
+    }
+  },
+  "brandWarnings": [],
+  "authWarnings": [],
+  "verdictFile": "/workspace/screenshots/app-builder-built.json",
+  "divergesFromBaseline": false,
+  "baselineReasons": []
+}

@@ -1,0 +1,73 @@
+@import "tailwindcss";
+
+@theme {
+  --color-bg: #f3eee6;
+  --color-surface: #fffaf4;
+  --color-ink: #1e1914;
+  --color-muted: #6b6158;
+  --color-line: #e4d8c8;
+  --color-green: #1d4f3e;
+  --color-green-soft: #e3efe8;
+  --color-brass: #8c6828;
+  --color-brass-soft: #f6e8cc;
+  --color-brass-hot: #c4922e;
+  --font-sans: "Outfit", "Avenir Next", "Segoe UI", sans-serif;
+  --font-display: "Fraunces", "Iowan Old Style", Palatino, "Times New Roman", serif;
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    background: var(--color-bg);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+  }
+
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-green);
+    outline-offset: 2px;
+  }
+}
+
+@keyframes aid-pulse {
+  50% {
+    scale: 1.07;
+  }
+}
+
+@keyframes aid-yield {
+  50% {
+    scale: 1.05;
+    opacity: 0.7;
+  }
+}
+
+.aid-ask {
+  animation: aid-pulse 1.8s ease-in-out infinite;
+}
+
+.aid-ask-late {
+  animation: aid-pulse 1.8s ease-in-out infinite;
+  animation-delay: 0.9s;
+}
+
+.aid-yield {
+  animation: aid-yield 2.2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aid-ask,
+  .aid-ask-late,
+  .aid-yield {
+    animation: none;
+  }
+}
