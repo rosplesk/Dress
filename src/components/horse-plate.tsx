@@ -12,17 +12,17 @@ import {
 
 const POS = {
   rein: {
-    left: { x: 40, y: 39 },
-    right: { x: 60, y: 39 },
+    left: { x: 40, y: 42 },
+    right: { x: 59, y: 42 },
   },
   leg: {
-    left: { girth: { x: 32, y: 61 }, behind: { x: 32, y: 71 } },
-    right: { girth: { x: 68, y: 61 }, behind: { x: 68, y: 71 } },
+    left: { girth: { x: 43, y: 56 }, behind: { x: 43, y: 64 } },
+    right: { girth: { x: 57, y: 56 }, behind: { x: 57, y: 64 } },
   },
   seat: {
-    center: { x: 50, y: 53 },
-    left: { x: 48, y: 53 },
-    right: { x: 52, y: 53 },
+    center: { x: 50, y: 51.5 },
+    left: { x: 49, y: 51.5 },
+    right: { x: 51, y: 51.5 },
   },
 } as const;
 
@@ -179,16 +179,16 @@ function Marker({
 }) {
   const labelStyle =
     side === "seat"
-      ? { top: "calc(100% + 1.15rem)", left: "50%", transform: "translateX(-50%)" }
+      ? { bottom: "calc(100% + 0.2rem)", left: "50%", transform: "translateX(-50%)" }
       : side === "left"
-        ? { right: "calc(100% + 0.35rem)", top: "50%", transform: "translateY(-50%)" }
-        : { left: "calc(100% + 0.35rem)", top: "50%", transform: "translateY(-50%)" };
+        ? { right: "calc(100% + 0.25rem)", top: "50%", transform: "translateY(-50%)" }
+        : { left: "calc(100% + 0.25rem)", top: "50%", transform: "translateY(-50%)" };
 
   return (
     <button
       type="button"
       className={
-        "absolute z-10 size-11 -translate-x-1/2 -translate-y-1/2 rounded-full transition-opacity duration-200 " +
+        "absolute z-10 size-7 -translate-x-1/2 -translate-y-1/2 rounded-full transition-opacity duration-200 " +
         (dimmed ? "opacity-35" : "opacity-100")
       }
       style={{ left: `${point.x}%`, top: `${point.y}%` }}
@@ -198,17 +198,17 @@ function Marker({
     >
       <span
         className={
-          "grid size-11 place-items-center rounded-full border-2 " +
+          "grid size-7 place-items-center rounded-full border-2 " +
           VOICE_CLASS[voice] +
           " " +
           pulse +
           (focused ? " outline-2 outline-offset-2 outline-ink" : "")
         }
       >
-        <span className="size-2 rounded-full bg-current" />
+        <span className="size-1.5 rounded-full bg-current" />
       </span>
       <span
-        className="pointer-events-none absolute rounded-full border border-line bg-surface px-2 py-1 text-xs whitespace-nowrap text-ink"
+        className="pointer-events-none absolute rounded-full border border-line bg-surface px-1.5 py-0.5 text-[11px] leading-none whitespace-nowrap text-ink"
         style={labelStyle}
       >
         <span className="font-medium">{label}</span>
@@ -238,7 +238,7 @@ function Compass({ view, showWall }: { view: Resolved; showWall: boolean }) {
         className="pointer-events-none absolute z-0 text-xs tracking-widest text-green uppercase"
         style={{
           writingMode: "vertical-rl",
-          top: "38%",
+          top: "16%",
           ...(wallLeft ? { left: "1.5%" } : { right: "1.5%" }),
         }}
       >
@@ -248,7 +248,7 @@ function Compass({ view, showWall }: { view: Resolved; showWall: boolean }) {
         className="pointer-events-none absolute z-0 text-xs tracking-widest text-muted uppercase"
         style={{
           writingMode: "vertical-rl",
-          top: "38%",
+          top: "16%",
           ...(wallLeft ? { right: "1.5%" } : { left: "1.5%" }),
         }}
       >
