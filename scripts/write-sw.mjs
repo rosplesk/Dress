@@ -82,7 +82,7 @@ self.addEventListener("fetch", (event) => {
           if (exact) return exact;
           const cached = await caches.match(SHELL);
           if (cached) return cached;
-          return new Response("Нет сети, и эта страница ещё не сохранена.", {
+          return new Response("Нет сети, и эта страница ещё не сохранена. Откройте её один раз, когда сеть есть.", {
             status: 503,
             headers: { "content-type": "text/plain; charset=utf-8" },
           });

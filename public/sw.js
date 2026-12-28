@@ -41,7 +41,7 @@ self.addEventListener("fetch", (event) => {
           const home = await caches.match("/");
           if (home) return home;
         }
-        return new Response("Нет сети, и эта страница ещё не сохранена.", {
+        return new Response("Нет сети, и эта страница ещё не сохранена. Откройте её один раз, когда сеть есть.", {
           status: 503,
           headers: { "content-type": "text/plain; charset=utf-8" },
         });

@@ -137,7 +137,7 @@ export function HorsePlate({
         </p>
         <p className="text-sm text-pretty text-ink">{movement.picture}</p>
         {showAids && movement.pattern === "alternate" ? (
-          <p className="text-xs text-muted">Шенкеля просят по очереди, в ритм лошади.</p>
+          <p className="text-xs text-muted">Шенкеля просят по очереди, в ритме лошади.</p>
         ) : null}
       </figcaption>
     </figure>

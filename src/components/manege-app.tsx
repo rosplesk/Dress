@@ -135,7 +135,7 @@ export function ManegeApp() {
             <div className="min-w-0 flex-1 text-center lg:flex-none lg:text-left">
               <p className="font-display text-sm leading-none text-muted lg:text-2xl lg:text-ink">Манеж</p>
               <p className="truncate font-display text-lg leading-tight text-balance text-ink lg:hidden">{movement.name}</p>
-              <p className="hidden text-xs tracking-wide text-muted uppercase lg:block">средства управления</p>
+              <p className="hidden text-xs tracking-wide text-muted uppercase lg:block">команды всадника</p>
             </div>
           </div>
           <StepButton label="Следующий элемент" onClick={() => step(1)} className="lg:hidden">
@@ -143,11 +143,11 @@ export function ManegeApp() {
           </StepButton>
           <div className="ml-auto flex rounded-full border border-line bg-surface p-1" role="group" aria-label="Повод">
             <ReinButton active={rein === "left"} onClick={() => pickRein("left")}>
-              <span className="lg:hidden">Лев</span>
+              <span className="lg:hidden">Влево</span>
               <span className="hidden lg:inline">Налево</span>
             </ReinButton>
             <ReinButton active={rein === "right"} onClick={() => pickRein("right")}>
-              <span className="lg:hidden">Прав</span>
+              <span className="lg:hidden">Вправо</span>
               <span className="hidden lg:inline">Направо</span>
             </ReinButton>
           </div>
@@ -193,7 +193,7 @@ export function ManegeApp() {
             onClick={() => void copyLink()}
             className="h-11 rounded-full border border-line bg-surface px-3 text-sm text-ink transition-transform duration-150 active:scale-[0.96]"
           >
-            {copied ? "Скопировано" : "Скопировать ссылку"}
+            {copied ? "Ссылка скопирована" : "Скопировать ссылку"}
           </button>
         </div>
       </main>
@@ -374,7 +374,7 @@ function ChipRow({
   }, [activeId, items]);
 
   if (items.length === 0) {
-    return <p className="py-3 text-sm text-muted">Ничего не нашлось.</p>;
+    return <p className="py-3 text-sm text-muted">Такого элемента нет. Попробуйте «траверс» или «галоп».</p>;
   }
   return (
     <div ref={scroller} className="relative mt-3 flex w-full min-w-0 gap-2 overflow-x-auto pb-3">
@@ -405,9 +405,9 @@ function ChipRow({
 function Legend() {
   const items: { voice: keyof typeof VOICE_LABEL; text: string }[] = [
     { voice: "ask", text: "просит — главная команда" },
-    { voice: "hold", text: "держит — не пускает" },
-    { voice: "yield", text: "отдаёт — позволяет" },
-    { voice: "support", text: "тихо — на месте, не мешает" },
+    { voice: "hold", text: "держит — ограничивает" },
+    { voice: "yield", text: "отдаёт — уступает" },
+    { voice: "support", text: "тихо — не просит и не мешает" },
   ];
   const dot: Record<string, string> = {
     ask: "bg-brass-hot",
@@ -455,7 +455,7 @@ function Lesson({
       {!showAids ? (
         <div className="rounded-2xl border border-line bg-surface px-3 py-3">
           <p className="text-sm text-pretty text-ink">
-            Назовите про себя руку, шенкель и корпус. Потом откройте ответ.
+            Назовите про себя команды руки, шенкеля и корпуса. Затем откройте ответ.
           </p>
           <button
             type="button"
@@ -512,7 +512,7 @@ function Lesson({
       </section>
 
       <section className="rounded-2xl bg-green-soft px-3 py-3">
-        <h2 className="text-xs tracking-widest text-green uppercase">Как понять, что вышло</h2>
+        <h2 className="text-xs tracking-widest text-green uppercase">Как понять, что получилось</h2>
         <p className="mt-1 text-sm text-pretty text-ink">{movement.feel}</p>
       </section>
       <section className="rounded-2xl bg-brass-soft px-3 py-3">
@@ -543,8 +543,8 @@ function Lesson({
       ) : null}
 
       <p className="text-xs text-pretty text-muted">
-        Учебная схема классической выездки. Лошадь читает согласованность корпуса, шенкеля и руки, а не силу.
-        Если элемент разваливается — вернитесь к полуодержке или спросите тренера.
+        Учебная схема классической выездки. Лошадь отвечает на согласованность корпуса, шенкеля и руки, а не на силу.
+        Если элемент не получается — вернитесь к полуодержке или спросите тренера.
       </p>
     </article>
   );
@@ -657,8 +657,8 @@ function SeatBody({ movement, view }: { movement: Movement; view: Resolved }) {
     view.seatSide === "center"
       ? "по центру"
       : view.seatSide === view.bendSide
-        ? "на внутреннюю кость"
-        : "на наружную кость";
+        ? "на внутреннюю седалищную кость"
+        : "на наружную седалищную кость";
   const depth =
     movement.seat.depth === "deep"
       ? "глубже"
