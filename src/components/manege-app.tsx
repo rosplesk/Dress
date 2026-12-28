@@ -409,8 +409,8 @@ function Legend() {
   const items: { voice: keyof typeof VOICE_LABEL; text: string }[] = [
     { voice: "ask", text: "просит — главная команда" },
     { voice: "hold", text: "держит — ограничивает" },
-    { voice: "yield", text: "отдаёт — уступает" },
-    { voice: "support", text: "тихо — не просит и не мешает" },
+    { voice: "yield", text: "отдаёт — мягче пускает вперёд" },
+    { voice: "support", text: "тихо — не просит нового движения и остаётся на своём месте" },
   ];
   const dot: Record<string, string> = {
     ask: "bg-brass-hot",

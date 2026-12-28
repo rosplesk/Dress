@@ -94,7 +94,7 @@ export function HorsePlate({
           side="left"
           channel="leg"
           voice={view.leg.left.voice}
-          label={view.leg.left.at === "girth" ? "Л · подпруга" : "Л · сзади"}
+          label={view.leg.left.at === "girth" ? "Л · подпруга" : "Л · за подпругой"}
           detail={VOICE_LABEL[view.leg.left.voice]}
           focused={focus === "leg"}
           dimmed={focus !== null && focus !== "leg"}
@@ -106,7 +106,7 @@ export function HorsePlate({
           side="right"
           channel="leg"
           voice={view.leg.right.voice}
-          label={view.leg.right.at === "girth" ? "П · подпруга" : "П · сзади"}
+          label={view.leg.right.at === "girth" ? "П · подпруга" : "П · за подпругой"}
           detail={VOICE_LABEL[view.leg.right.voice]}
           focused={focus === "leg"}
           dimmed={focus !== null && focus !== "leg"}
