@@ -12,17 +12,17 @@ import {
 
 const POS = {
   rein: {
-    left: { x: 42, y: 30 },
-    right: { x: 58, y: 30 },
+    left: { x: 40, y: 39 },
+    right: { x: 60, y: 39 },
   },
   leg: {
-    left: { girth: { x: 36, y: 48 }, behind: { x: 34, y: 57 } },
-    right: { girth: { x: 64, y: 48 }, behind: { x: 66, y: 57 } },
+    left: { girth: { x: 32, y: 61 }, behind: { x: 32, y: 71 } },
+    right: { girth: { x: 68, y: 61 }, behind: { x: 68, y: 71 } },
   },
   seat: {
-    center: { x: 50, y: 42 },
-    left: { x: 47, y: 43 },
-    right: { x: 53, y: 43 },
+    center: { x: 50, y: 53 },
+    left: { x: 48, y: 53 },
+    right: { x: 52, y: 53 },
   },
 } as const;
 
@@ -40,13 +40,15 @@ export function HorsePlate({
   view,
   focus,
   onFocus,
+  showAids,
 }: {
   movement: Movement;
   view: Resolved;
   focus: Focus;
   onFocus: (next: Focus) => void;
+  showAids: boolean;
 }) {
-  const seat = seatPoint(view.seatSide, movement.seat.depth);
+  const seat = seatPoint(view.seatSide);
   const bendLabel =
     view.bendSide === null ? "без сгибания" : view.bendSide === "left" ? "сгиб налево" : "сгиб направо";
 
@@ -61,6 +63,8 @@ export function HorsePlate({
         />
         <Compass view={view} showWall={movement.compass === "arena"} />
         <ForwardMark />
+        {showAids ? (
+          <>
         <Marker
           point={POS.rein.left}
           side="left"
@@ -124,13 +128,15 @@ export function HorsePlate({
           pulse={pulseClass(movement.seat.voice, false)}
           onClick={() => onFocus(focus === "seat" ? null : "seat")}
         />
+          </>
+        ) : null}
       </div>
       <figcaption className="mt-3 space-y-1 text-center">
         <p className="text-xs tracking-wide text-muted uppercase">
-          Вид сверху · верх — вперёд · {bendLabel}
+          Вид сверху · верх — вперёд{showAids ? ` · ${bendLabel}` : ""}
         </p>
         <p className="text-sm text-pretty text-ink">{movement.picture}</p>
-        {movement.pattern === "alternate" ? (
+        {showAids && movement.pattern === "alternate" ? (
           <p className="text-xs text-muted">Шенкеля просят по очереди, в ритм лошади.</p>
         ) : null}
       </figcaption>
@@ -138,10 +144,8 @@ export function HorsePlate({
   );
 }
 
-function seatPoint(side: Resolved["seatSide"], depth: Movement["seat"]["depth"]): Point {
-  const base = side === "center" ? POS.seat.center : POS.seat[side];
-  const shift = depth === "light" ? -2.5 : depth === "deep" ? 2 : 0;
-  return { x: base.x, y: base.y + shift };
+function seatPoint(side: Resolved["seatSide"]): Point {
+  return side === "center" ? POS.seat.center : POS.seat[side];
 }
 
 function pulseClass(voice: Voice, late: boolean | "late"): string {
@@ -175,10 +179,10 @@ function Marker({
 }) {
   const labelStyle =
     side === "seat"
-      ? { top: "calc(100% + 0.35rem)", left: "50%", transform: "translateX(-50%)" }
+      ? { top: "calc(100% + 1.15rem)", left: "50%", transform: "translateX(-50%)" }
       : side === "left"
-        ? { right: "calc(100% + 0.45rem)", top: "50%", transform: "translateY(-50%)" }
-        : { left: "calc(100% + 0.45rem)", top: "50%", transform: "translateY(-50%)" };
+        ? { right: "calc(100% + 0.35rem)", top: "50%", transform: "translateY(-50%)" }
+        : { left: "calc(100% + 0.35rem)", top: "50%", transform: "translateY(-50%)" };
 
   return (
     <button

@@ -1,0 +1,50 @@
+const CACHE = "manege-v1";
+
+self.addEventListener("install", (event) => {
+  event.waitUntil(self.skipWaiting());
+});
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    caches
+      .keys()
+      .then((keys) => Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key))))
+      .then(() => self.clients.claim()),
+  );
+});
+
+self.addEventListener("fetch", (event) => {
+  const request = event.request;
+  if (request.method !== "GET") return;
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin) return;
+  if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/auth/")) return;
+
+  event.respondWith(
+    fetch(request)
+      .then((response) => {
+        if (response.ok) {
+          const cache = caches.open(CACHE);
+          const forRequest = response.clone();
+          cache.then((box) => box.put(request, forRequest)).catch(() => {});
+          if (request.mode === "navigate") {
+            const shell = response.clone();
+            cache.then((box) => box.put("/", shell)).catch(() => {});
+          }
+        }
+        return response;
+      })
+      .catch(async () => {
+        const cached = await caches.match(request);
+        if (cached) return cached;
+        if (request.mode === "navigate") {
+          const home = await caches.match("/");
+          if (home) return home;
+        }
+        return new Response("Нет сети, и эта страница ещё не сохранена.", {
+          status: 503,
+          headers: { "content-type": "text/plain; charset=utf-8" },
+        });
+      }),
+  );
+});

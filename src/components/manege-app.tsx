@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { getRouteApi, useNavigate } from "@tanstack/react-router";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { HorsePlate } from "@/components/horse-plate";
 import {
@@ -20,35 +21,67 @@ import {
 } from "@/data/movements";
 
 const STORAGE_KEY = "manege-choice";
+const indexRoute = getRouteApi("/");
+
+function knownId(id: string | undefined): string | null {
+  if (id && MOVEMENTS.some((item) => item.id === id)) return id;
+  return null;
+}
 
 export function ManegeApp() {
-  const [id, setId] = useState("shoulder-in");
-  const [rein, setRein] = useState<Side>("left");
+  const search = indexRoute.useSearch();
+  const navigate = useNavigate();
+  const urlHasChoice = Boolean(search.e || search.d);
+  const [id, setId] = useState(() => knownId(search.e) ?? "shoulder-in");
+  const [rein, setRein] = useState<Side>(search.d === "right" ? "right" : "left");
   const [query, setQuery] = useState("");
   const [focus, setFocus] = useState<Focus>(null);
   const [ready, setReady] = useState(false);
+  const [quiz, setQuiz] = useState(false);
+  const [revealed, setRevealed] = useState(true);
+  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as { id?: string; rein?: string };
-        if (parsed.id && MOVEMENTS.some((item) => item.id === parsed.id)) setId(parsed.id);
-        if (parsed.rein === "left" || parsed.rein === "right") setRein(parsed.rein);
+    if (!urlHasChoice) {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw) as { id?: string; rein?: string };
+          const storedId = knownId(parsed.id);
+          if (storedId) setId(storedId);
+          if (parsed.rein === "left" || parsed.rein === "right") setRein(parsed.rein);
+        }
+      } catch {
+        /* ignore broken storage */
       }
-    } catch {
-      /* ignore broken storage */
     }
     setReady(true);
-  }, []);
+  }, [urlHasChoice]);
 
   useEffect(() => {
     if (!ready) return;
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ id, rein }));
-  }, [id, rein, ready]);
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ id, rein }));
+    } catch {
+      /* private mode or full storage */
+    }
+    void navigate({ to: "/", search: { e: id, d: rein }, replace: true });
+  }, [ready, id, rein, navigate]);
+
+  useEffect(() => {
+    if (!import.meta.env.PROD || !("serviceWorker" in navigator)) return;
+    navigator.serviceWorker.register("/sw.js").catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    if (!copied) return;
+    const timer = window.setTimeout(() => setCopied(false), 1800);
+    return () => window.clearTimeout(timer);
+  }, [copied]);
 
   const movement = getMovement(id);
   const view = useMemo(() => resolve(movement, rein), [movement, rein]);
+  const showAids = !quiz || revealed;
   const filtered = useMemo(() => {
     const q = norm(query.trim());
     if (!q) return MOVEMENTS;
@@ -57,9 +90,15 @@ export function ManegeApp() {
     );
   }, [query]);
 
+  function pickRein(side: Side) {
+    setRein(side);
+    setRevealed(false);
+  }
+
   function choose(nextId: string) {
     setId(nextId);
     setFocus(null);
+    setRevealed(false);
   }
 
   function step(dir: -1 | 1) {
@@ -72,40 +111,48 @@ export function ManegeApp() {
     if (next) choose(next.id);
   }
 
+  async function copyLink() {
+    const url = new URL(window.location.pathname, window.location.origin);
+    url.searchParams.set("e", id);
+    url.searchParams.set("d", rein);
+    try {
+      await navigator.clipboard.writeText(url.toString());
+      setCopied(true);
+    } catch {
+      setCopied(false);
+    }
+  }
+
   return (
     <div className="min-h-dvh overflow-x-hidden bg-bg text-ink lg:grid lg:h-dvh lg:grid-cols-[17rem_minmax(0,1fr)_23rem] lg:grid-rows-[auto_minmax(0,1fr)] lg:overflow-hidden">
-      <header className="sticky top-0 z-30 border-b border-line bg-bg/95 px-4 py-3 backdrop-blur-sm lg:static lg:col-span-3">
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="flex min-w-0 items-center gap-2">
-            <img src="/favicon.svg" alt="" className="size-9 shrink-0" />
-            <div className="min-w-0">
-              <p className="font-display text-2xl leading-none text-balance">Манеж</p>
-              <p className="text-xs tracking-wide text-muted uppercase">средства управления</p>
-            </div>
-          </div>
-          <div
-            className="ml-auto flex rounded-full border border-line bg-surface p-1"
-            role="group"
-            aria-label="Повод"
-          >
-            <ReinButton active={rein === "left"} onClick={() => setRein("left")}>
-              Налево
-            </ReinButton>
-            <ReinButton active={rein === "right"} onClick={() => setRein("right")}>
-              Направо
-            </ReinButton>
-          </div>
-        </div>
-        <p className="mt-2 text-sm text-pretty text-muted">{orientation(movement, rein)}</p>
-        <div className="mt-3 flex items-center gap-2 lg:hidden">
-          <StepButton label="Предыдущий элемент" onClick={() => step(-1)}>
+      <header className="sticky top-0 z-30 border-b border-line bg-bg/95 px-3 py-2 backdrop-blur-sm lg:static lg:col-span-3 lg:px-4 lg:py-3">
+        <div className="flex items-center gap-1.5">
+          <StepButton label="Предыдущий элемент" onClick={() => step(-1)} className="lg:hidden">
             <ChevronLeft className="size-5" />
           </StepButton>
-          <p className="min-w-0 flex-1 text-center font-display text-xl text-balance">{movement.name}</p>
-          <StepButton label="Следующий элемент" onClick={() => step(1)}>
+          <div className="flex min-w-0 flex-1 items-center gap-2 lg:flex-none">
+            <img src="/favicon.svg" alt="" className="hidden size-9 shrink-0 lg:block" />
+            <div className="min-w-0 flex-1 text-center lg:flex-none lg:text-left">
+              <p className="font-display text-sm leading-none text-muted lg:text-2xl lg:text-ink">Манеж</p>
+              <p className="truncate font-display text-lg leading-tight text-balance text-ink lg:hidden">{movement.name}</p>
+              <p className="hidden text-xs tracking-wide text-muted uppercase lg:block">средства управления</p>
+            </div>
+          </div>
+          <StepButton label="Следующий элемент" onClick={() => step(1)} className="lg:hidden">
             <ChevronRight className="size-5" />
           </StepButton>
+          <div className="ml-auto flex rounded-full border border-line bg-surface p-1" role="group" aria-label="Повод">
+            <ReinButton active={rein === "left"} onClick={() => pickRein("left")}>
+              <span className="lg:hidden">Лев</span>
+              <span className="hidden lg:inline">Налево</span>
+            </ReinButton>
+            <ReinButton active={rein === "right"} onClick={() => pickRein("right")}>
+              <span className="lg:hidden">Прав</span>
+              <span className="hidden lg:inline">Направо</span>
+            </ReinButton>
+          </div>
         </div>
+        <p className="mt-2 hidden text-sm text-pretty text-muted lg:block">{orientation(movement, rein)}</p>
       </header>
 
       <nav className="hidden border-r border-line lg:block lg:overflow-y-auto" aria-label="Элементы">
@@ -115,13 +162,40 @@ export function ManegeApp() {
         </div>
       </nav>
 
-      <main className="min-w-0 px-4 py-4 lg:overflow-y-auto lg:px-6">
+      <main className="min-w-0 px-3 py-3 lg:overflow-y-auto lg:px-6 lg:py-4">
         <div className="min-w-0 lg:hidden">
           <Search value={query} onChange={setQuery} />
           <ChipRow items={filtered} activeId={movement.id} onPick={choose} />
         </div>
-        <HorsePlate movement={movement} view={view} focus={focus} onFocus={setFocus} />
-        <Legend />
+        <HorsePlate movement={movement} view={view} focus={focus} onFocus={setFocus} showAids={showAids} />
+        <p className="mx-auto mt-2 max-w-sm text-center text-sm text-pretty text-muted lg:hidden">
+          {orientation(movement, rein)}
+        </p>
+        {showAids ? <Legend /> : null}
+        <div className="mx-auto mt-3 flex max-w-sm flex-wrap justify-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              setQuiz((value) => !value);
+              setRevealed(false);
+              setFocus(null);
+            }}
+            aria-pressed={quiz}
+            className={
+              "h-11 rounded-full border px-3 text-sm transition-transform duration-150 active:scale-[0.96] " +
+              (quiz ? "border-green bg-green text-surface" : "border-line bg-surface text-ink")
+            }
+          >
+            {quiz ? "Выйти из проверки" : "Проверить себя"}
+          </button>
+          <button
+            type="button"
+            onClick={() => void copyLink()}
+            className="h-11 rounded-full border border-line bg-surface px-3 text-sm text-ink transition-transform duration-150 active:scale-[0.96]"
+          >
+            {copied ? "Скопировано" : "Скопировать ссылку"}
+          </button>
+        </div>
       </main>
 
       <aside className="border-line px-4 pb-10 lg:overflow-y-auto lg:border-l lg:px-5 lg:py-5" id="lesson">
@@ -131,6 +205,8 @@ export function ManegeApp() {
           focus={focus}
           onFocus={setFocus}
           onPick={choose}
+          showAids={showAids}
+          onReveal={() => setRevealed(true)}
         />
       </aside>
     </div>
@@ -144,7 +220,7 @@ function ReinButton({
 }: {
   active: boolean;
   onClick: () => void;
-  children: string;
+  children: ReactNode;
 }) {
   return (
     <button
@@ -152,7 +228,7 @@ function ReinButton({
       onClick={onClick}
       aria-pressed={active}
       className={
-        "h-11 min-w-24 rounded-full px-4 text-sm font-medium transition-transform duration-150 active:scale-[0.96] " +
+        "h-11 rounded-full px-3 text-sm font-medium transition-transform duration-150 active:scale-[0.96] lg:min-w-24 lg:px-4 " +
         (active ? "bg-green text-surface" : "text-ink")
       }
     >
@@ -165,17 +241,22 @@ function StepButton({
   label,
   onClick,
   children,
+  className,
 }: {
   label: string;
   onClick: () => void;
   children: ReactNode;
+  className?: string;
 }) {
   return (
     <button
       type="button"
       aria-label={label}
       onClick={onClick}
-      className="grid size-11 place-items-center rounded-full border border-line bg-surface text-ink transition-transform duration-150 active:scale-[0.96]"
+      className={
+        "grid size-11 shrink-0 place-items-center rounded-full border border-line bg-surface text-ink transition-transform duration-150 active:scale-[0.96] " +
+        (className ?? "")
+      }
     >
       {children}
     </button>
@@ -204,6 +285,12 @@ function MovementList({
   activeId: string;
   onPick: (id: string) => void;
 }) {
+  useEffect(() => {
+    const el = document.getElementById(`move-${activeId}`);
+    if (!el || el.offsetParent === null) return;
+    el.scrollIntoView({ block: "nearest" });
+  }, [activeId]);
+
   if (items.length === 0) {
     return <p className="px-2 py-6 text-sm text-muted">Такого элемента нет. Попробуйте «траверс» или «галоп».</p>;
   }
@@ -244,6 +331,7 @@ function MovementButton({
       type="button"
       onClick={() => onPick(item.id)}
       aria-current={active ? "true" : undefined}
+      id={active ? `move-${item.id}` : undefined}
       className={
         "mt-1 flex min-h-11 w-full items-center justify-between gap-2 rounded-2xl px-3 py-2 text-left transition-transform duration-150 active:scale-[0.96] " +
         (active ? "bg-green text-surface" : "hover:bg-surface")
@@ -274,16 +362,28 @@ function ChipRow({
   activeId: string;
   onPick: (id: string) => void;
 }) {
+  const scroller = useRef<HTMLDivElement>(null);
+  const activeRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    const row = scroller.current;
+    const chip = activeRef.current;
+    if (!row || !chip) return;
+    const left = chip.offsetLeft - (row.clientWidth - chip.clientWidth) / 2;
+    row.scrollTo({ left: Math.max(0, left), behavior: "auto" });
+  }, [activeId, items]);
+
   if (items.length === 0) {
     return <p className="py-3 text-sm text-muted">Ничего не нашлось.</p>;
   }
   return (
-    <div className="mt-3 flex w-full min-w-0 gap-2 overflow-x-auto pb-3">
+    <div ref={scroller} className="relative mt-3 flex w-full min-w-0 gap-2 overflow-x-auto pb-3">
       {items.map((item) => {
         const active = item.id === activeId;
         return (
           <button
             key={item.id}
+            ref={active ? activeRef : undefined}
             type="button"
             onClick={() => onPick(item.id)}
             aria-pressed={active}
@@ -333,12 +433,16 @@ function Lesson({
   focus,
   onFocus,
   onPick,
+  showAids,
+  onReveal,
 }: {
   movement: Movement;
   view: Resolved;
   focus: Focus;
   onFocus: (next: Focus) => void;
   onPick: (id: string) => void;
+  showAids: boolean;
+  onReveal: () => void;
 }) {
   return (
     <article className="space-y-4">
@@ -348,10 +452,26 @@ function Lesson({
         <p className="mt-1 text-sm text-muted">{movement.aka}</p>
       </div>
       <p className="text-sm text-pretty text-ink">{movement.horse}</p>
-      {movement.bendNote ? (
+      {!showAids ? (
+        <div className="rounded-2xl border border-line bg-surface px-3 py-3">
+          <p className="text-sm text-pretty text-ink">
+            Назовите про себя руку, шенкель и корпус. Потом откройте ответ.
+          </p>
+          <button
+            type="button"
+            onClick={onReveal}
+            className="mt-3 h-11 rounded-full bg-green px-4 text-sm font-medium text-surface transition-transform duration-150 active:scale-[0.96]"
+          >
+            Открыть ответ
+          </button>
+        </div>
+      ) : null}
+      {showAids && movement.bendNote ? (
         <p className="rounded-2xl bg-brass-soft px-3 py-2 text-sm text-pretty text-ink">{movement.bendNote}</p>
       ) : null}
 
+      {showAids ? (
+        <>
       <AidCard
         id="aid-rein"
         kicker="Рука"
@@ -418,6 +538,8 @@ function Lesson({
             ))}
           </ul>
         </section>
+      ) : null}
+        </>
       ) : null}
 
       <p className="text-xs text-pretty text-muted">

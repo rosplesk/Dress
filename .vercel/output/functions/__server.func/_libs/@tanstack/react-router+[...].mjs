@@ -398,6 +398,22 @@ var require_react = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 	module.exports = require_react_production();
 }));
 // node_modules/@tanstack/router-core/dist/esm/not-found.js
+/**
+* Create a not-found error object recognized by TanStack Router.
+*
+* Throw this from loaders/actions to trigger the nearest `notFoundComponent`.
+* Use `routeId` to target a specific route's not-found boundary. If `throw`
+* is true, the error is thrown instead of returned.
+*
+* @param options Optional settings including `routeId`, `headers`, and `throw`.
+* @returns A not-found error object that can be thrown or returned.
+* @link https://tanstack.com/router/latest/docs/router/framework/react/api/router/notFoundFunction
+*/
+function notFound(options = {}) {
+	options.isNotFound = true;
+	if (options.throw) throw options;
+	return options;
+}
 /** Determine if a value is a TanStack Router not-found error. */
 function isNotFound(obj) {
 	return obj?.isNotFound === true;
@@ -3892,6 +3908,21 @@ var BaseRoute = class {
 		if (options?.id && options?.path) throw new Error(`Route cannot have both an 'id' and a 'path' option.`);
 	}
 };
+var BaseRouteApi = class {
+	constructor({ id }) {
+		this.notFound = (opts) => {
+			return notFound({
+				routeId: this.id,
+				...opts
+			});
+		};
+		this.redirect = (opts) => redirect({
+			from: this.id,
+			...opts
+		});
+		this.id = id;
+	}
+};
 var BaseRootRoute = class extends BaseRoute {
 	constructor(options) {
 		super(options);
@@ -5639,6 +5670,81 @@ function areLinkPropsEqual(prev, next) {
 	return extraKeys === 0;
 }
 // node_modules/@tanstack/react-router/dist/esm/route.js
+/**
+* Returns a route-specific API that exposes type-safe hooks pre-bound
+* to a single route ID. Useful for consuming a route's APIs from files
+* where the route object isn't directly imported (e.g. code-split files).
+*
+* @param id Route ID string literal for the target route.
+* @returns A `RouteApi` instance bound to the given route ID.
+* @link https://tanstack.com/router/latest/docs/framework/react/api/router/getRouteApiFunction
+*/
+function getRouteApi(id) {
+	return new RouteApi({ id });
+}
+var RouteApi = class extends BaseRouteApi {
+	/**
+	* @deprecated Use the `getRouteApi` function instead.
+	*/
+	constructor({ id }) {
+		super({ id });
+		this.useMatch = (opts) => {
+			return useMatch({
+				...opts,
+				from: this.id
+			});
+		};
+		this.useRouteContext = (opts) => {
+			return useRouteContext({
+				...opts,
+				from: this.id
+			});
+		};
+		this.useSearch = (opts) => {
+			return useSearch({
+				...opts,
+				from: this.id
+			});
+		};
+		this.useParams = (opts) => {
+			return useParams({
+				...opts,
+				from: this.id
+			});
+		};
+		this.useLoaderDeps = (opts) => {
+			return useLoaderDeps({
+				...opts,
+				from: this.id,
+				strict: false
+			});
+		};
+		this.useLoaderData = (opts) => {
+			return useLoaderData({
+				...opts,
+				from: this.id,
+				strict: false
+			});
+		};
+		this.useNavigate = () => {
+			return useNavigate({ from: useRouter().routesById[this.id].fullPath });
+		};
+		this.notFound = (opts) => {
+			return notFound({
+				routeId: this.id,
+				...opts
+			});
+		};
+		this.Link = import_react.forwardRef((props, ref) => {
+			const fullPath = useRouter().routesById[this.id].fullPath;
+			return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Link, {
+				ref,
+				from: fullPath,
+				...props
+			});
+		});
+	}
+};
 var Route = class extends BaseRoute {
 	/**
 	* @deprecated Use the `createRoute` function instead.
@@ -16386,4 +16492,4 @@ var renderRouterToStream = async ({ request, router, responseHeaders, children }
 		throw error;
 	}
 };
-export { SerovalPluginValidationError as $, REFERENCES_KEY as A, getStylesheetHref as At, SYM_ASYNC_ITERATOR as B, isPromise as Bt, CONSTANT_STRING as C, resolvePlugins as Ct, INV_SYMBOL_REF as D, createInlineCssPlaceholderAsset as Dt, ERROR_CONSTRUCTOR_STRING as E, streamToAsyncIterable as Et, SERIALIZED_PROMISE_FAILURE as F, dehydrateSsrMatchId as Ft, SerovalConflictedNodeIdError as G, SYM_ITERATOR as H, isRedirect as Ht, SERIALIZED_PROMISE_SUCCESS as I, createSieveCache as It, SerovalError as J, SerovalDepthLimitError as K, SERIALIZED_STREAM_CONSTRUCTOR as L, invariant as Lt, SERIALIZED_ASYNC_ITERATOR_CONSTRUCTOR as M, resolveManifestCssLink as Mt, SERIALIZED_ITERATOR_CONSTRUCTOR as N, waitForReason as Nt, OpaqueReference as O, createInlineCssStyleAsset as Ot, SERIALIZED_PROMISE_CONSTRUCTOR as P, _getRenderedMatches as Pt, SerovalParserError as Q, SYMBOL_REF as R, decodePath as Rt, BIG_INT_TYPED_ARRAY_CONSTRUCTOR_STRING as S, isWellKnownSymbol as St, ERROR_CONSTRUCTOR as T, serializeString as Tt, SYM_TO_STRING_TAG as U, isNotFound as Ut, SYM_IS_CONCAT_SPREADABLE as V, rootRouteId as Vt, SerovalBase64LimitError as W, require_react as Wt, SerovalMissingInstanceError as X, SerovalMalformedNodeError as Y, SerovalMissingPluginError as Z, createRootRoute as _, getReferenceID as _t, isSsrResponse as a, TEMPORAL_TYPE_NAME as at, ARRAY_BUFFER_CONSTRUCTOR as b, isSequence as bt, createHydrationScripts as c, createPlugin as ct, HeadContent as d, createStream as dt, SerovalSerializationError as et, RouterProvider as f, deserializeString as ft, createFileRoute as g, getReference as gt, lazyRouteComponent as h, getProdMessage as ht, disposeSsrResponse as i, Stream as it, SERIALIZED_ARRAY_BUFFER_CONSTRUCTOR as j, resolveManifestAssetLink as jt, PROMISE_CONSTRUCTOR as k, getScriptPreloadAttrs as kt, GLOBAL_TSR as l, createSequence as lt, Outlet as m, getPlainObjectPlugins as mt, bindSsrResponseToRequest as n, SerovalUnsupportedNodeError as nt, normalizeSsrResponse as o, TYPED_ARRAY_CONSTRUCTOR as ot, createRouter as p, getBigIntTypedArrayTag as pt, SerovalDeserializationError as q, defineHandlerCallback as r, SerovalUnsupportedTypeError as rt, stripSsrResponseBody as s, TYPED_ARRAY_CONSTRUCTOR_STRING as st, renderRouterToStream as t, SerovalStreamOutputError as tt, Scripts as u, createSequenceFromIterable as ut, useRouter as v, getTypedArrayTag as vt, CONSTANT_VAL as w, sequenceToIterator as wt, BIG_INT_TYPED_ARRAY_CONSTRUCTOR as x, isStream as xt, require_jsx_runtime as y, isLiveStream as yt, SYMBOL_STRING as z, isDangerousProtocol as zt };
+export { SerovalMissingPluginError as $, OpaqueReference as A, createInlineCssStyleAsset as At, SYMBOL_REF as B, decodePath as Bt, BIG_INT_TYPED_ARRAY_CONSTRUCTOR as C, isStream as Ct, ERROR_CONSTRUCTOR as D, serializeString as Dt, CONSTANT_VAL as E, sequenceToIterator as Et, SERIALIZED_ITERATOR_CONSTRUCTOR as F, waitForReason as Ft, SYM_TO_STRING_TAG as G, isNotFound as Gt, SYM_ASYNC_ITERATOR as H, isPromise as Ht, SERIALIZED_PROMISE_CONSTRUCTOR as I, _getRenderedMatches as It, SerovalDepthLimitError as J, SerovalBase64LimitError as K, require_react as Kt, SERIALIZED_PROMISE_FAILURE as L, dehydrateSsrMatchId as Lt, REFERENCES_KEY as M, getStylesheetHref as Mt, SERIALIZED_ARRAY_BUFFER_CONSTRUCTOR as N, resolveManifestAssetLink as Nt, ERROR_CONSTRUCTOR_STRING as O, streamToAsyncIterable as Ot, SERIALIZED_ASYNC_ITERATOR_CONSTRUCTOR as P, resolveManifestCssLink as Pt, SerovalMissingInstanceError as Q, SERIALIZED_PROMISE_SUCCESS as R, createSieveCache as Rt, ARRAY_BUFFER_CONSTRUCTOR as S, isSequence as St, CONSTANT_STRING as T, resolvePlugins as Tt, SYM_IS_CONCAT_SPREADABLE as U, rootRouteId as Ut, SYMBOL_STRING as V, isDangerousProtocol as Vt, SYM_ITERATOR as W, isRedirect as Wt, SerovalError as X, SerovalDeserializationError as Y, SerovalMalformedNodeError as Z, createRootRoute as _, getProdMessage as _t, isSsrResponse as a, SerovalUnsupportedTypeError as at, useRouter as b, getTypedArrayTag as bt, createHydrationScripts as c, TYPED_ARRAY_CONSTRUCTOR as ct, HeadContent as d, createSequence as dt, SerovalParserError as et, RouterProvider as f, createSequenceFromIterable as ft, createFileRoute as g, getPlainObjectPlugins as gt, lazyRouteComponent as h, getBigIntTypedArrayTag as ht, disposeSsrResponse as i, SerovalUnsupportedNodeError as it, PROMISE_CONSTRUCTOR as j, getScriptPreloadAttrs as jt, INV_SYMBOL_REF as k, createInlineCssPlaceholderAsset as kt, GLOBAL_TSR as l, TYPED_ARRAY_CONSTRUCTOR_STRING as lt, Outlet as m, deserializeString as mt, bindSsrResponseToRequest as n, SerovalSerializationError as nt, normalizeSsrResponse as o, Stream as ot, createRouter as p, createStream as pt, SerovalConflictedNodeIdError as q, defineHandlerCallback as r, SerovalStreamOutputError as rt, stripSsrResponseBody as s, TEMPORAL_TYPE_NAME as st, renderRouterToStream as t, SerovalPluginValidationError as tt, Scripts as u, createPlugin as ut, getRouteApi as v, getReference as vt, BIG_INT_TYPED_ARRAY_CONSTRUCTOR_STRING as w, isWellKnownSymbol as wt, require_jsx_runtime as x, isLiveStream as xt, useNavigate as y, getReferenceID as yt, SERIALIZED_STREAM_CONSTRUCTOR as z, invariant as zt };
