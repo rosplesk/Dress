@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { getRouteApi, useNavigate } from "@tanstack/react-router";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { HorsePlate } from "@/components/horse-plate";
+import horseUrl from "@/assets/horse.jpg";
 import {
   GROUPS,
   MOVEMENTS,
@@ -41,6 +42,7 @@ export function ManegeApp() {
   const [quiz, setQuiz] = useState(false);
   const [revealed, setRevealed] = useState(true);
   const [copied, setCopied] = useState(false);
+  const [entered, setEntered] = useState(() => Boolean(knownId(search.e)));
 
   useEffect(() => {
     if (!urlHasChoice) {
@@ -60,14 +62,14 @@ export function ManegeApp() {
   }, [urlHasChoice]);
 
   useEffect(() => {
-    if (!ready) return;
+    if (!ready || !entered) return;
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify({ id, rein }));
     } catch {
       /* private mode or full storage */
     }
     void navigate({ to: "/", search: { e: id, d: rein }, replace: true });
-  }, [ready, id, rein, navigate]);
+  }, [ready, entered, id, rein, navigate]);
 
   useEffect(() => {
     if (!("serviceWorker" in navigator)) return;
@@ -124,6 +126,10 @@ export function ManegeApp() {
     } catch {
       setCopied(false);
     }
+  }
+
+  if (!entered) {
+    return <TitleScreen onEnter={() => setEntered(true)} />;
   }
 
   return (
@@ -690,4 +696,29 @@ function AidCopy({ title, subtitle, text }: { title: string; subtitle: string; t
 function sideOrder(bendSide: Side | null): Side[] {
   if (!bendSide) return ["left", "right"];
   return [bendSide, otherSide(bendSide)];
+}
+
+function TitleScreen({ onEnter }: { onEnter: () => void }) {
+  return (
+    <main className="flex min-h-dvh flex-col items-center justify-center bg-bg px-6 py-8 text-ink">
+      <div className="w-full max-w-sm text-center">
+        <img
+          src={horseUrl}
+          alt=""
+          className="mx-auto max-h-[46dvh] w-auto rounded-3xl border border-line"
+        />
+        <p className="mt-6 text-xs tracking-widest text-brass uppercase">Выездка</p>
+        <h1 className="mt-2 font-display text-5xl text-balance">Манеж</h1>
+        <p className="mt-2 text-lg text-pretty">Справочник команд всадника</p>
+        <p className="mt-2 text-sm text-pretty text-muted">Рука, шенкель и корпус для каждого элемента.</p>
+        <button
+          type="button"
+          onClick={onEnter}
+          className="mx-auto mt-8 flex h-11 items-center justify-center rounded-full bg-green px-6 text-sm font-medium text-surface transition-transform duration-150 active:scale-[0.96]"
+        >
+          Войти в справочник
+        </button>
+      </div>
+    </main>
+  );
 }
